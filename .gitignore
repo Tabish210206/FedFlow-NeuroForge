@@ -1,0 +1,14 @@
+# dependencies and builds
+node_modules/
+web/dist/
+# python
+__pycache__/
+*.pyc
+.venv/
+# logs and local outputs
+*.log
+ml/*log.txt
+ml/results/global_model_networked.npz
+.DS_Store
+workspaces/
+__pycache__/

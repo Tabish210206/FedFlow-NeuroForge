@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FedFlow · India Pilot workspace (Python backend)</title>
+<style>
+/* Stand-alone India Pilot UI served by api.py. Talks to the same /api as the React tab. No build step, no external requests. */
+:root{--bg:#050816;--p:#0e1530;--p2:#131c3d;--line:#ffffff1a;--fg:#cdd5f3;--mut:#7a87b8;--hi:#fff;--brand:#38bdf8;--vio:#a78bfa;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;
+--font:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,"JetBrains Mono",Menlo,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1000px 500px at 85% -10%,#1e3a8a44,transparent 60%),var(--bg);color:var(--fg);font:14px/1.45 var(--font)}
+header{position:sticky;top:0;z-index:5;background:#050816dd;backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar{max-width:1400px;margin:0 auto;padding:10px 20px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+h1{font-size:17px;margin:0;color:var(--hi)} h1 small{display:block;font-weight:400;font-size:11px;color:var(--mut)}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button,.btn,select,input,textarea{font:inherit}
+nav button{background:none;border:0;color:var(--mut);padding:7px 12px;border-radius:9px;cursor:pointer;font-weight:500;transition:.15s}
+nav button:hover{background:#ffffff10;color:var(--fg)} nav button.on{background:#ffffff1c;color:#fff;box-shadow:0 0 0 1px #ffffff1a inset}
+main{max-width:1400px;margin:0 auto;padding:18px 20px 60px;display:grid;gap:16px}
+.card{background:linear-gradient(180deg,#121a38cc,#0c1330cc);border:1px solid var(--line);border-radius:16px;padding:18px;min-width:0}
+.card h3{margin:0 0 4px;font-size:15px;color:var(--hi)} .sub{color:var(--mut);font-size:12.5px;margin:0 0 12px}
+.grid{display:grid;gap:16px} .g2{grid-template-columns:repeat(auto-fit,minmax(380px,1fr))} .g3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))} .g4{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.stat{background:#ffffff08;border:1px solid var(--line);border-radius:12px;padding:12px}
+.stat .l{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);font-weight:600}
+.stat .v{font:600 24px var(--mono);color:var(--hi);margin-top:4px;font-variant-numeric:tabular-nums}.stat .h{font-size:11.5px;color:var(--mut);margin-top:3px}
+.btn{background:#ffffff10;color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-weight:600;cursor:pointer;transition:.15s}
+.btn:hover:not(:disabled){background:#ffffff1c}.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.p{background:linear-gradient(#38bdf8,#0ea5e9);color:#041022;border:0}.btn.p:hover:not(:disabled){filter:brightness(1.1)}
+.btn.d{color:#fca5a5}
+.badge{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:600;border:1px solid var(--line);background:#ffffff0a}
+.badge.ok{color:#6ee7b7;border-color:#34d39944}.badge.warn{color:#fcd34d;border-color:#fbbf2444}.badge.bad{color:#fca5a5;border-color:#f8717144}.badge.brand{color:#7dd3fc;border-color:#38bdf844}.badge.vio{color:#c4b5fd;border-color:#a78bfa44}
+.banner{border-radius:12px;padding:10px 14px;display:flex;gap:10px;align-items:center;font-weight:600;border:1px solid}
+.banner.syn{background:#fbbf2418;border-color:#fbbf2466;color:#fde68a}.banner.real{background:#34d39914;border-color:#34d39955;color:#a7f3d0}.banner.bench{background:#38bdf814;border-color:#38bdf855;color:#bae6fd}.banner.none{background:#ffffff08;border-color:var(--line);color:var(--mut)}
+label{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}
+select,input[type=text],input[type=number]{width:100%;background:#131c3d;border:1px solid var(--line);color:var(--fg);border-radius:9px;padding:7px 9px}
+input[type=range]{width:100%;accent-color:var(--brand)}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;color:var(--mut);font-weight:600;font-size:11px;letter-spacing:.05em;text-transform:uppercase;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:6px 8px;border-bottom:1px solid #ffffff0d}.num{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+.scroll{overflow:auto;max-height:340px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.msg{border-radius:10px;padding:8px 12px;margin:6px 0;font-size:12.5px;border:1px solid}.msg.e{background:#f8717114;border-color:#f8717155;color:#fecaca}.msg.w{background:#fbbf2410;border-color:#fbbf2444;color:#fde68a}.msg.i{background:#38bdf810;border-color:#38bdf844;color:#bae6fd}
+.stages{display:flex;gap:6px;flex-wrap:wrap}.stage{flex:1;min-width:120px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--mut);transition:.25s;font-size:12px}.stage b{display:block;color:var(--fg);font-size:12.5px}.stage.on{border-color:var(--brand);background:#38bdf81c;color:#e0f2fe;box-shadow:0 0 18px -6px var(--brand)}.stage.done{border-color:#34d39966;color:#a7f3d0}
+.pbar{height:8px;border-radius:99px;background:#ffffff14;overflow:hidden}.pbar i{display:block;height:100%;background:linear-gradient(90deg,#38bdf8,#a78bfa);transition:width .3s}
+svg text{fill:var(--mut);font-size:11px;font-family:var(--font)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut)}.legend i{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.tag-sim{color:#fcd34d;font-weight:700}
+[hidden]{display:none!important}
+.skel{height:14px;border-radius:6px;background:linear-gradient(90deg,#ffffff0a,#ffffff1a,#ffffff0a);background-size:200% 100%;animation:sk 1.2s infinite}@keyframes sk{to{background-position:-200% 0}}
+.fade{animation:fd .25s ease}.no-anim .fade{animation:none}@keyframes fd{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.node{transition:fill .3s,stroke .3s}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <h1>FedFlow<small>India Pilot workspace · Python federated engine</small></h1>
+  <nav id="nav"></nav>
+  <div style="margin-left:auto;display:flex;gap:10px;align-items:center">
+    <select id="city" style="width:auto"></select><span class="badge brand" title="Training in this view runs in Python (NumPy), not in the browser">Python backend</span>
+  </div>
+</div></header>
+<main id="main"></main>
+<script>
+"use strict";
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmt = (v, d = 2) => v == null || !isFinite(v) ? "–" : Number(v).toFixed(d);
+const bytes = b => b > 1e9 ? (b / 1e9).toFixed(2) + " GB" : b > 1e6 ? (b / 1e6).toFixed(2) + " MB" : b > 1e3 ? (b / 1e3).toFixed(1) + " KB" : b + " B";
+const COL = ["#38bdf8", "#a78bfa", "#34d399", "#f472b6", "#fbbf24", "#fb923c", "#60a5fa", "#2dd4bf"];
+const congColor = r => r == null ? "#64748b" : r < .55 ? "#34d399" : r < .8 ? "#a3e635" : r < .95 ? "#fbbf24" : r < 1.05 ? "#fb923c" : "#f87171";
+const congLabel = r => r == null ? "No data" : r < .55 ? "Free flow" : r < .8 ? "Moderate" : r < .95 ? "Busy" : r < 1.05 ? "Heavy" : "Severe";
+
+async function api(path, opts = {}) {
+  const o = { ...opts };
+  if (o.json !== undefined) { o.method = o.method || "POST"; o.headers = { "Content-Type": "application/json" }; o.body = JSON.stringify(o.json); delete o.json; }
+  let r;
+  try { r = await fetch("/api" + path, o); } catch (e) { throw new Error("Cannot reach the FedFlow API. Is `python api.py` running?"); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || `Request failed (${r.status})`);
+  return j;
+}
+
+const S = { city: "mumbai", tab: "data", sum: null, upload: null, cfg: null, validation: null, job: null, jobState: null, twin: { t: null, h: 1, sensor: null, playing: false }, err: null, busy: "" };
+const TABS = [["data", "1 · Data & validation"], ["zones", "2 · Zones & clients"], ["train", "3 · Federated training"], ["compare", "4 · Model comparison"], ["twin", "5 · Digital twin"], ["signals", "6 · Signal engine"], ["reports", "7 · Reports"]];
+
+function nav() {
+  $("#nav").innerHTML = TABS.map(([k, l]) => `<button data-t="${k}" class="${S.tab === k ? "on" : ""}">${l}</button>`).join("");
+  $$("#nav button").forEach(b => b.onclick = () => { S.tab = b.dataset.t; render(); });
+}
+async function loadSummary() { S.sum = await api(`/cities/${S.city}`); }
+function banner() {
+  const p = S.sum?.provenance || "none";
+  const cls = { synthetic_demo: "syn", synthetic_sample: "syn", uploaded: "real", benchmark: "bench", none: "none" }[p];
+  const ico = { synthetic_demo: "⚠", synthetic_sample: "⚠", uploaded: "●", benchmark: "◆", none: "○" }[p];
+  return `<div class="banner ${cls}"><span>${ico}</span><span>${esc(S.sum?.data_label || "Loading…")}${S.sum?.source ? ` <span style="font-weight:400;opacity:.8">· ${esc(S.sum.source)}</span>` : ""}</span></div>`;
+}
+const stat = (l, v, h = "") => `<div class="stat"><div class="l">${l}</div><div class="v">${v}</div>${h ? `<div class="h">${h}</div>` : ""}</div>`;
+const errBox = () => S.err ? `<div class="msg e" role="alert">${esc(S.err)} <button class="btn" style="padding:2px 8px;margin-left:8px" onclick="S.err=null;render()">dismiss</button></div>` : "";
+
+// ---------- tiny SVG charts
+function lineChart(series, { w = 560, h = 220, xl = "", yl = "", xt = null, ymin = null, ymax = null, dashed = [] } = {}) {
+  const all = series.flatMap(s => s.y.filter(v => v != null && isFinite(v)));
+  if (!all.length) return `<div class="sub">No data to plot.</div>`;
+  const n = Math.max(...series.map(s => s.y.length));
+  let lo = ymin ?? Math.min(...all), hi = ymax ?? Math.max(...all); if (hi === lo) hi = lo + 1; const pad = (hi - lo) * .06; lo = ymin ?? lo - pad; hi = ymax ?? hi + pad;
+  const L = 44, R = 10, T = 10, B = 26, X = i => L + (w - L - R) * (n <= 1 ? 0 : i / (n - 1)), Y = v => T + (h - T - B) * (1 - (v - lo) / (hi - lo));
+  let g = ""; for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4; g += `<line x1="${L}" x2="${w - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#ffffff12"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${v >= 100 ? v.toFixed(0) : v.toFixed(1)}</text>`; }
+  if (xt) xt.forEach(([i, lab]) => g += `<text x="${X(i)}" y="${h - 8}" text-anchor="middle">${esc(lab)}</text>`);
+  const paths = series.map((s, si) => { let d = "", pen = false; s.y.forEach((v, i) => { if (v == null || !isFinite(v)) { pen = false; return } d += (pen ? "L" : "M") + X(i).toFixed(1) + " " + Y(v).toFixed(1); pen = true; });
+    return `<path d="${d}" fill="none" stroke="${s.color || COL[si]}" stroke-width="${s.w || 2}" ${s.dash ? 'stroke-dasharray="5 4"' : ""} stroke-linejoin="round"/>`; }).join("");
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img">${g}${paths}<text x="${(w + L) / 2}" y="${h - 1}" text-anchor="middle" opacity=".7">${esc(xl)}</text></svg>`;
+}
+function barChart(items, { w = 560, h = 200, unit = "" } = {}) {
+  const max = Math.max(...items.map(i => i.v), 1e-9), L = 140, bh = Math.min(26, (h - 10) / items.length - 6);
+  return `<svg viewBox="0 0 ${w} ${items.length * (bh + 8) + 8}" width="100%">${items.map((it, i) => { const y = 6 + i * (bh + 8), bw = (w - L - 70) * it.v / max;
+    return `<text x="${L - 8}" y="${y + bh / 2 + 4}" text-anchor="end" style="fill:var(--fg)">${esc(it.l)}</text><rect x="${L}" y="${y}" width="${Math.max(bw, 1)}" height="${bh}" rx="5" fill="${it.c || "#38bdf8"}" opacity=".9"/><text x="${L + bw + 6}" y="${y + bh / 2 + 4}" style="fill:var(--hi);font-family:var(--mono)">${fmt(it.v, it.d ?? 2)}${unit}</text>`; }).join("")}</svg>`;
+}
+
+// ---------- DATA TAB
+function viewData() {
+  const s = S.sum, up = S.upload, v = S.validation;
+  const bench = s?.kind === "benchmark";
+  let html = `${banner()}${errBox()}`;
+  if (bench) {
+    html += `<div class="card"><h3>USA benchmark · PeMS08</h3><p class="sub">Real traffic from 170 California loop detectors (Jul–Aug 2016). Read-only. It is the research validation dataset and uses the same federated engine as the India Pilot.</p>${s?.has_data ? datasetStats() : ""}</div>`;
+    return html;
+  }
+  html += `<div class="grid g2"><div class="card"><h3>Provide data</h3><p class="sub">Upload your own CSV, or use synthetic demonstration data until real Mumbai data is available. Real data replaces the demo automatically.</p>
+    <div class="row"><label class="btn p" style="margin:0;cursor:pointer">Upload CSV…<input id="file" type="file" accept=".csv,text/csv" hidden></label>
+    <button class="btn" id="demo" ${s?.provenance === "uploaded" ? "disabled title='Real data is loaded. Clear it first.'" : ""}>Load synthetic demo data</button>
+    <button class="btn d" id="clear" ${s?.has_raw ? "" : "disabled"}>Clear data</button></div>
+    <p class="sub" style="margin-top:10px">Templates: <a href="/api/templates/long_full" style="color:var(--brand)">long format</a> · <a href="/api/templates/wide" style="color:var(--brand)">wide format</a></p>
+    ${S.busy ? `<div class="msg i">${esc(S.busy)}</div>` : ""}</div>
+    <div class="card"><h3>What happens to your file</h3><p class="sub">Every step is reported. Nothing is repaired silently.</p>
+    <ol style="margin:0;padding-left:18px;color:var(--fg)"><li>Columns mapped to timestamp, sensor and flow</li><li>Timestamps parsed and put on a fixed grid</li><li>Duplicates, negatives and non-numbers flagged</li><li>Short gaps interpolated; long gaps kept missing and excluded from training</li><li>Chronological train / validation / test split</li><li>Sensors split into federated clients (zones)</li></ol></div></div>`;
+  if (up) {
+    const c = S.cfg, cols = up.preview.columns, opt = (sel, none = true) => (none ? `<option value="">(none)</option>` : "") + cols.map(x => `<option ${x === sel ? "selected" : ""}>${esc(x)}</option>`).join("");
+    html += `<div class="card fade"><h3>Column mapping</h3><p class="sub">${up.preview.rows.toLocaleString()} rows read from ${esc(up.source)}. Suggested mapping below; change anything that is wrong.</p>
+    <div class="grid g4">
+    <div><label>Format</label><select data-k="format"><option ${c.format === "long" ? "selected" : ""} value="long">Long: one row per reading</option><option ${c.format === "wide" ? "selected" : ""} value="wide">Wide: one column per sensor</option></select></div>
+    <div><label>Timestamp</label><select data-k="timestamp_col">${opt(c.timestamp_col, false)}</select></div>
+    <div><label>Sensor / junction id</label><select data-k="sensor_col">${opt(c.sensor_col)}</select></div>
+    <div><label>Traffic flow / count</label><select data-k="flow_col">${opt(c.flow_col)}</select></div>
+    <div><label>Zone / agency (optional)</label><select data-k="zone_col">${opt(c.zone_col)}</select></div>
+    <div><label>Junction (optional)</label><select data-k="junction_col">${opt(c.junction_col)}</select></div>
+    <div><label>Approach N/S/E/W (optional)</label><select data-k="approach_col">${opt(c.approach_col)}</select></div>
+    <div><label>Latitude / longitude</label><div class="row" style="flex-wrap:nowrap"><select data-k="lat_col">${opt(c.lat_col)}</select><select data-k="lon_col">${opt(c.lon_col)}</select></div></div>
+    <div><label>Date order</label><select data-k="dayfirst" data-bool="1"><option value="1" ${c.dayfirst ? "selected" : ""}>Day first (31/12/2025)</option><option value="0" ${!c.dayfirst ? "selected" : ""}>Month first / ISO</option></select></div>
+    <div><label>Sampling interval (min, 0 = detect)</label><input type="number" data-k="interval_min" value="${c.interval_min}" min="0"></div>
+    <div><label>Resample to (min, 0 = keep)</label><input type="number" data-k="resample_to_min" value="${c.resample_to_min}" min="0"></div>
+    <div><label>Interpolate gaps up to (steps)</label><input type="number" data-k="max_gap_steps" value="${c.max_gap_steps}" min="0" max="24"></div>
+    <div><label>Train / validation share</label><div class="row" style="flex-wrap:nowrap"><input type="number" step="0.05" data-k="train_frac" value="${c.train_frac}"><input type="number" step="0.05" data-k="val_frac" value="${c.val_frac}"></div></div></div>
+    <div class="scroll" style="margin-top:12px;max-height:200px"><table><tr>${cols.map(x => `<th>${esc(x)}</th>`).join("")}</tr>${up.preview.head.map(r => `<tr>${r.map(x => `<td>${esc(x)}</td>`).join("")}</tr>`).join("")}</table></div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="validate">Validate</button><button class="btn p" id="build" ${v?.report?.ok ? "" : "disabled title='Validate first; fix errors if any'"}>Build workspace from this file</button></div></div>`;
+  }
+  if (v) html += validationCard(v.report);
+  if (s?.has_data) html += `<div class="card fade"><h3>Processed dataset</h3><p class="sub">What the federated engine will actually train on.</p>${datasetStats()}</div>`;
+  return html;
+}
+function validationCard(r) {
+  return `<div class="card fade"><h3>Validation report ${r.ok ? `<span class="badge ok">passed</span>` : `<span class="badge bad">blocked</span>`}</h3>
+  ${r.errors.map(e => `<div class="msg e">${esc(e)}</div>`).join("")}${r.warnings.map(w => `<div class="msg w">${esc(w)}</div>`).join("")}
+  <div class="grid g4" style="margin-top:8px">${stat("Rows used", r.rows_used.toLocaleString(), `${r.rows_read.toLocaleString()} read`)}${stat("Sensors", r.sensors, r.sensors_dropped.length ? `${r.sensors_dropped.length} dropped` : "all kept")}
+  ${stat("History", r.days + " d", `${r.start?.slice(0, 10)} → ${r.end?.slice(0, 10)}`)}${stat("Interval", r.interval_min + " min", `detected ${r.detected_interval_min}`)}
+  ${stat("Missing", r.missing_after_cleaning_pct + "%", `${r.interpolated.toLocaleString()} interpolated`)}${stat("Duplicates", r.duplicates.toLocaleString())}${stat("Bad timestamps", r.bad_timestamps.toLocaleString())}
+  ${stat("Split", `${r.split.train_days}/${r.split.val_days}/${r.split.test_days} d`, "train / val / test")}</div></div>`;
+}
+function datasetStats() {
+  const s = S.sum, ch = s.charts, dp = ch.daily_profile, spd = 1440 / dp.step_min;
+  const xt = [0, .25, .5, .75, 1].map(f => [Math.round(f * (spd - 1)), `${String(Math.floor(f * 24) % 24).padStart(2, "0")}:00`]);
+  const daily = ch.daily, mx = Math.max(...daily.map(d => d.total), 1);
+  const dayBars = `<svg viewBox="0 0 560 150" width="100%">${daily.map((d, i) => { const bw = 520 / daily.length, h = 110 * d.total / mx, c = d.split === "train" ? "#38bdf8" : d.split === "val" ? "#a78bfa" : "#34d399";
+    return `<rect x="${30 + i * bw}" y="${120 - h}" width="${bw - 2}" height="${h}" rx="2" fill="${c}" opacity=".85"><title>Day ${i + 1}: ${d.total.toLocaleString()} vehicles, ${d.missing_pct}% missing (${d.split})</title></rect>`; }).join("")}<text x="30" y="142">day 1</text><text x="550" y="142" text-anchor="end">day ${daily.length}</text></svg>`;
+  return `<div class="grid g4" style="margin-bottom:12px">${stat("Sensors", s.sensors)}${stat("Zones (clients)", s.zones.length, esc(s.zone_how))}${stat("Interval", s.interval_min + " min")}${stat("Road graph", s.has_graph ? "yes" : "no", s.has_coords ? "coordinates provided" : "no coordinates")}</div>
+  <div class="grid g2"><div><h3 style="font-size:13px">Average day per zone (vehicles per ${s.interval_min} min per sensor)</h3>${lineChart(dp.zones.map((y, i) => ({ y, color: COL[i % 8] })), { xt })}<div class="legend">${dp.names.map((n, i) => `<span><i style="background:${COL[i % 8]}"></i>${esc(n)}</span>`).join("")}</div></div>
+  <div><h3 style="font-size:13px">Daily vehicle total <span style="font-weight:400;color:var(--mut)">(blue train · violet validation · green test)</span></h3>${dayBars}</div></div>`;
+}
+
+// ---------- ZONES TAB
+function viewZones() {
+  const s = S.sum; if (!s?.has_data) return banner() + `<div class="card"><h3>No dataset yet</h3><p class="sub">Build the workspace in step 1 first.</p></div>`;
+  const bench = s.kind === "benchmark";
+  const names = s.zones.map(z => z.name), sens = s.sensor_table;
+  const zoneRows = s.zones.map((z, i) => `<tr><td><span class="badge" style="border-color:${COL[i % 8]}88;color:${COL[i % 8]}">●</span> <input type="text" class="zname" data-z="${i}" value="${esc(z.name)}" ${bench ? "disabled" : ""} style="width:200px"></td><td class="num">${z.n_sensors}</td><td class="num">${z.train_windows.toLocaleString()}</td><td class="num">${z.raw_kb_per_day} KB</td></tr>`).join("");
+  const map = mapSvg(sens, i => COL[sens[i].zone % 8], i => `${sens[i].id} · ${names[sens[i].zone]}`, 520, 360);
+  return `${banner()}${errBox()}<div class="grid g2"><div class="card"><h3>Federated clients</h3><p class="sub">Each zone is one client (an agency, corridor or fleet). Its raw readings never leave it; only model updates do. ${bench ? "USA benchmark zones are fixed." : ""}</p>
+  <table><tr><th>Zone</th><th class="num">Sensors</th><th class="num">Training windows</th><th class="num">Raw data / day</th></tr>${zoneRows}</table>
+  ${bench ? "" : `<div class="row" style="margin-top:12px"><span class="sub" style="margin:0">Auto-create</span><input id="zk" type="number" min="2" max="${Math.max(2, Math.floor(s.sensors / 2))}" value="${s.zones.length}" style="width:70px"><button class="btn" id="autozones">Cluster by demand pattern</button><button class="btn" id="addzone">Add empty zone</button></div>`}</div>
+  <div class="card"><h3>Sensor map</h3><p class="sub">${s.has_coords ? "Positions from the coordinates in your file." : s.has_graph ? "Layout from road-network distances." : "Schematic ring layout: no coordinates were provided."}</p>${map}</div></div>
+  ${bench ? "" : `<div class="card"><h3>Assign sensors to zones</h3><p class="sub">Change a sensor's zone, then apply. Every zone needs at least one sensor and enough history.</p>
+  <div class="scroll"><table><tr><th>Sensor</th><th>Junction</th><th>Approach</th><th class="num">Mean flow</th><th class="num">Coverage</th><th>Zone</th></tr>${sens.map((x, i) => `<tr><td>${esc(x.id)}</td><td>${esc(x.junction ?? "–")}</td><td>${esc(x.approach ?? "–")}</td><td class="num">${x.mean}</td><td class="num">${(x.coverage * 100).toFixed(1)}%</td><td><select class="zsel" data-i="${i}" style="width:auto">${names.map((n, zi) => `<option value="${zi}" ${zi === x.zone ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></td></tr>`).join("")}</table></div>
+  <div class="row" style="margin-top:12px"><button class="btn p" id="applyzones">Apply zone assignment</button></div></div>`}`;
+}
+function mapSvg(nodes, color, title, w, h) {
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" style="background:#ffffff06;border-radius:12px;border:1px solid var(--line)">${nodes.map((n, i) => `<circle class="node" cx="${24 + n.x * (w - 48)}" cy="${h - 24 - n.y * (h - 48)}" r="${nodes.length > 80 ? 4 : 8}" fill="${color(i)}" stroke="#050816" stroke-width="1.5" data-i="${i}" style="cursor:pointer"><title>${esc(title(i))}</title></circle>`).join("")}</svg>`;
+}
+
+// ---------- TRAIN TAB
+function viewTrain() {
+  const s = S.sum; if (!s?.has_data) return banner() + `<div class="card"><h3>No dataset yet</h3><p class="sub">Build the workspace in step 1 first.</p></div>`;
+  const bench = s.kind === "benchmark", j = S.jobState, running = j && (j.status === "running" || j.status === "queued");
+  const form = `<div class="card"><h3>Training configuration</h3><p class="sub">Runs the Python engine (fedflow/fl.py): FedAvg, FedProx, local-only and centralised on the same split. ${bench ? "USA benchmark is limited to 30 rounds here." : ""}</p>
+  <div class="grid g4"><div><label>Model</label><select id="t_model"><option value="gru">GRU (3.7k params)</option><option value="mlp">Edge MLP (3.2k params)</option></select></div>
+  <div><label>Rounds <b id="v_rounds">15</b></label><input id="t_rounds" type="range" min="3" max="${bench ? 30 : 60}" value="15"></div>
+  <div><label>Local steps / round <b id="v_steps">25</b></label><input id="t_steps" type="range" min="5" max="100" value="25"></div>
+  <div><label>Client dropout / round <b id="v_drop">0%</b></label><input id="t_drop" type="range" min="0" max="60" step="5" value="0"></div>
+  <div><label>Update clip norm (0 = off) <b id="v_clip">0</b></label><input id="t_clip" type="range" min="0" max="20" step="0.5" value="0"></div>
+  <div><label>DP noise multiplier <b id="v_noise">0</b></label><input id="t_noise" type="range" min="0" max="2" step="0.1" value="0"></div>
+  <div><label>Secure aggregation</label><select id="t_sa"><option value="1">On (pairwise masks)</option><option value="0">Off</option></select></div>
+  <div><label>FedProx μ <b id="v_mu">0.01</b></label><input id="t_mu" type="range" min="0" max="0.2" step="0.01" value="0.01"></div></div>
+  <div class="row" style="margin-top:12px"><button class="btn p" id="start" ${running ? "disabled" : ""}>Start federated training</button><button class="btn d" id="cancel" ${running ? "" : "disabled"}>Cancel</button><span class="sub" style="margin:0">Noise needs a clip norm above 0. Results are real executions; a failed run shows as failed.</span></div></div>`;
+  return `${banner()}${errBox()}${form}${live()}`;
+}
+const STAGES = [["broadcast", "1 · Broadcast", "global model to clients"], ["train", "2 · Local training", "on private data"], ["protect", "3 · Clip & protect", "bound each update"], ["agg", "4 · Secure aggregation", "masks cancel in the sum"], ["update", "5 · Global update", "new shared model"]];
+function live() {
+  const j = S.jobState; if (!j) return "";
+  const ev = j.events, cfg = j.config, k = S.sum.zones.length;
+  const rs = ev.filter(e => e.type === "round_start"), last = rs[rs.length - 1];
+  const methodLabel = { fedavg: "FedAvg", fedprox: "FedProx", local: "Local-only", central: "Centralised" };
+  const ph = [...ev].reverse().find(e => e.type === "phase");
+  const lastEv = ev[ev.length - 1];
+  let stage = null;
+  if (j.status === "running" && lastEv) stage = lastEv.type === "round_start" ? "train" : lastEv.type === "client_done" ? "protect" : lastEv.type === "aggregated" ? "update" : lastEv.type === "round_end" ? "broadcast" : null;
+  const round = last?.round || 0, cur = last?.method;
+  const clientsNow = ev.filter(e => e.type === "client_done" && e.round === round && e.method === cur);
+  const off = last?.offline || [];
+  const ends = ev.filter(e => e.type === "round_end" && e.method === cur);
+  const pct = cur && cfg.rounds ? Math.min(100, 100 * ends.length / cfg.rounds) : 0;
+  const nodes = S.sum.zones.map((z, i) => {
+    const done = clientsNow.find(c => c.client === i), isOff = off.includes(i);
+    return { z, i, state: isOff ? "offline" : done ? "done" : (stage === "train" ? "training" : "idle"), done };
+  });
+  const sv = `<svg viewBox="0 0 700 ${60 + 70 * Math.ceil(k / 2)}" width="100%">${nodes.map((n, idx) => { const col = idx % 2, row = Math.floor(idx / 2), x = 20 + col * 250, y = 20 + row * 70;
+      const c = n.state === "offline" ? "#64748b" : n.state === "done" ? "#34d399" : n.state === "training" ? "#38bdf8" : "#334155";
+      return `<line x1="${x + 190}" y1="${y + 26}" x2="560" y2="${(60 + 70 * Math.ceil(k / 2)) / 2}" stroke="${c}" stroke-width="2" ${stage === "broadcast" || stage === "agg" || stage === "update" ? 'stroke-dasharray="5 4"' : ""} opacity=".7"/>
+      <rect x="${x}" y="${y}" width="190" height="52" rx="10" fill="#0e1530" stroke="${c}" stroke-width="2"/><text x="${x + 10}" y="${y + 20}" style="fill:var(--hi);font-weight:600">${esc(n.z.name.slice(0, 24))}</text>
+      <text x="${x + 10}" y="${y + 38}">${n.state === "offline" ? "offline this round" : n.done ? `loss ${fmt(n.done.loss, 3)} · |Δ| ${fmt(n.done.update_norm, 2)}${n.done.clipped ? " · clipped" : ""}` : n.state === "training" ? "training locally…" : `${n.z.n_sensors} sensors`}</text>`; }).join("")}
+    <rect x="560" y="${(60 + 70 * Math.ceil(k / 2)) / 2 - 36}" width="130" height="72" rx="12" fill="#0e1530" stroke="${stage === "agg" ? "#38bdf8" : "#a78bfa"}" stroke-width="2.5"/><text x="625" y="${(60 + 70 * Math.ceil(k / 2)) / 2 - 8}" text-anchor="middle" style="fill:var(--hi);font-weight:600">Aggregator</text><text x="625" y="${(60 + 70 * Math.ceil(k / 2)) / 2 + 10}" text-anchor="middle">${cfg.secure_agg ? "sees masked sums" : "sees raw updates"}</text></svg>`;
+  const statusBadge = { running: `<span class="badge brand">running</span>`, queued: `<span class="badge">queued</span>`, done: `<span class="badge ok">completed</span>`, failed: `<span class="badge bad">failed</span>`, cancelled: `<span class="badge warn">cancelled</span>` }[j.status];
+  const hist = ends.map(e => e.val_mae);
+  const bytesNow = ends.length ? ends[ends.length - 1].bytes_up : 0;
+  return `<div class="card" id="live"><h3>Live federated training ${statusBadge} ${ph ? `<span class="badge vio">${esc(ph.label)}</span>` : ""}</h3>
+  ${j.status === "failed" ? `<div class="msg e" role="alert"><b>Training failed.</b> ${esc(j.error)}. No results were produced.</div>` : ""}
+  <div class="stages" style="margin-bottom:12px">${STAGES.map(([k2, t, d]) => `<div class="stage ${stage === k2 ? "on" : ""}"><b>${t}</b>${d}</div>`).join("")}</div>
+  <div class="pbar" aria-label="progress"><i style="width:${j.status === "done" ? 100 : pct}%"></i></div>
+  <div class="grid g3" style="margin-top:14px"><div>${sv}</div>
+  <div><h3 style="font-size:13px">Validation MAE per round (${methodLabel[cur] || "–"})</h3>${hist.length ? lineChart([{ y: hist, color: "#38bdf8" }], { w: 420, h: 200, xl: "round" }) : `<div class="skel"></div>`}</div>
+  <div class="grid g2" style="align-content:start">${stat("Round", `${ends.length}/${cfg.rounds}`, esc(methodLabel[cur] || ""))}${stat("Uplink so far", bytes(bytesNow), `${bytes(S.sum.zones.length ? (j.result?.meta?.bytes_per_update ?? last?.broadcast_bytes / Math.max(1, last?.clients.length || 1)) : 0)} per update`)}
+  ${stat("Clients this round", `${last ? last.clients.length : 0}/${k}`, off.length ? `${off.length} offline (dropout)` : "all online")}${stat("Elapsed", fmt(j.elapsed_s, 1) + " s")}</div></div></div>`;
+}
+
+// ---------- COMPARE TAB
+function viewCompare() {
+  const r = S.results; if (!r) return `${banner()}<div class="card"><h3>No completed training run</h3><p class="sub">Train a model in step 3. All numbers on this page come from that run.</p></div>`;
+  const m = r.methods, meta = r.meta, order = ["central", "fedavg", "fedprox", "local"].filter(k => m[k]);
+  const hl = meta.horizon_labels, base = r.baselines;
+  const rows = order.map(k => m[k]).concat([{ label: "Historical average (baseline)", avg: base.historical_average.avg, federated: false, rounds: 0, bytes_total: 0, duration_s: 0, dataset_windows: 0, _b: true }, { label: "Last value (baseline)", avg: base.last_value.avg, federated: false, rounds: 0, bytes_total: 0, duration_s: 0, dataset_windows: 0, _b: true }]);
+  const best = Math.min(...rows.map(x => x.avg.mae));
+  const fa = m.fedavg, ce = m.central, lo = m.local;
+  const cards = `<div class="grid g4">${stat("FedAvg MAE", fmt(fa.avg.mae), "vehicles / " + meta.interval_min + " min")}${stat("vs local-only", lo ? (fa.avg.mae < lo.avg.mae ? "−" : "+") + fmt(Math.abs(1 - fa.avg.mae / lo.avg.mae) * 100, 1) + "%" : "–", "error change")}${stat("vs centralised", ce ? (fa.avg.mae <= ce.avg.mae ? "−" : "+") + fmt(Math.abs(1 - fa.avg.mae / ce.avg.mae) * 100, 1) + "%" : "–", "error change")}${stat("Traffic", bytes(fa.bytes_total), ce ? `vs ${bytes(ce.bytes_total)} raw data` : "")}</div>`;
+  const tbl = `<div class="scroll" style="max-height:none"><table><tr><th>Method</th><th class="num">MAE</th><th class="num">RMSE</th><th class="num">MAPE %</th><th class="num">Rounds</th><th class="num">Bytes exchanged</th><th class="num">Train windows</th><th class="num">Duration</th></tr>${rows.map(x => `<tr style="${x.avg.mae === best ? "background:#34d3991a" : ""}"><td>${esc(x.label)} ${x.federated ? `<span class="badge brand">federated</span>` : x._b ? `<span class="badge">baseline</span>` : ""}</td><td class="num">${fmt(x.avg.mae)}</td><td class="num">${fmt(x.avg.rmse)}</td><td class="num">${fmt(x.avg.mape, 1)}</td><td class="num">${x.rounds || "–"}</td><td class="num">${x._b ? "–" : bytes(x.bytes_total)}</td><td class="num">${x.dataset_windows ? x.dataset_windows.toLocaleString() : "–"}</td><td class="num">${x._b ? "–" : fmt(x.duration_s, 1) + " s"}</td></tr>`).join("")}</table></div>`;
+  const hz = `<table><tr><th>Horizon</th>${order.map(k => `<th class="num">${esc(m[k].label)}</th>`).join("")}<th class="num">Hist. avg</th></tr>${hl.map(h => `<tr><td>+${h.replace("min", " min")}</td>${order.map(k => `<td class="num">${fmt(m[k][h].mae)}</td>`).join("")}<td class="num">${fmt(base.historical_average[h].mae)}</td></tr>`).join("")}</table><p class="sub" style="margin-top:6px">MAE per forecast horizon.</p>`;
+  const zn = meta.zone_names, pz = `<table><tr><th>Zone</th>${["fedavg", "fedprox", "local", "central"].filter(k => m[k]?.per_zone).map(k => `<th class="num">${esc(m[k].label)}</th>`).join("")}</tr>${zn.map(z => `<tr><td>${esc(z)}</td>${["fedavg", "fedprox", "local", "central"].filter(k => m[k]?.per_zone).map(k => `<td class="num">${fmt(m[k].per_zone[z]?.mae)}</td>`).join("")}</tr>`).join("")}</table>`;
+  const sens = Object.entries(fa.per_sensor || {}).filter(([, v]) => v != null).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  const conv = ["fedavg", "fedprox"].filter(k => m[k]).map((k, i) => ({ y: m[k].history.map(h => h.val_mae), color: COL[i] }));
+  return `${banner()}<div class="msg i">Every number below was computed by running the models on the held-out test period (${meta.test_steps} steps). Nothing is typed in.</div>${cards}
+  <div class="card"><h3>Method comparison</h3>${tbl}</div>
+  <div class="grid g2"><div class="card"><h3>Communication cost</h3><p class="sub">Federated training sends model updates (${bytes(meta.bytes_per_update)} each, up and down). Centralised sends all raw training data once. For small aggregated counts, raw data can be cheaper than many rounds, so ownership and privacy remain the main reason to federate.</p>${barChart(order.map(k => ({ l: m[k].label, v: m[k].bytes_total / 1e6, c: m[k].federated ? "#38bdf8" : k === "central" ? "#f87171" : "#64748b", d: 2 })), { unit: " MB" })}</div>
+  <div class="card"><h3>Convergence</h3><p class="sub">Validation MAE after each round.</p>${lineChart(conv, { xl: "round" })}<div class="legend">${["fedavg", "fedprox"].filter(k => m[k]).map((k, i) => `<span><i style="background:${COL[i]}"></i>${esc(m[k].label)}</span>`).join("")}</div></div></div>
+  <div class="grid g2"><div class="card"><h3>By forecast horizon</h3>${hz}</div><div class="card"><h3>Zone performance (MAE)</h3>${pz}</div></div>
+  <div class="card"><h3>Hardest junctions / sensors (FedAvg MAE)</h3>${barChart(sens.map(([id, v]) => ({ l: id, v, c: "#fb923c" })))}</div>
+  <div class="card"><h3>Privacy settings of this run</h3><p class="sub">Clip ${meta.privacy.clip || "off"} · noise ${meta.privacy.noise || "off"} · secure aggregation ${meta.privacy.secure_agg ? "on" : "off"}${meta.privacy.dp_epsilon ? ` · ε ≈ ${meta.privacy.dp_epsilon} (δ = 1e-5, client-level, RDP accountant)` : ""}. ${esc(meta.privacy.note)}</p></div>`;
+}
+
+// ---------- TWIN TAB
+async function twinLoad() {
+  const w = S.twin; if (!S.sum?.trained?.length) { S.twinData = null; return; }
+  try { S.twinData = await api(`/cities/${S.city}/twin${w.t != null ? "?t=" + w.t : ""}`); if (w.t == null) w.t = S.twinData.t; if (!w.sensor) w.sensor = S.twinData.nodes[0].id; await twinSeries(); } catch (e) { S.err = e.message; }
+}
+async function twinSeries() {
+  const w = S.twin, d = S.twinData; if (!d) return;
+  const t0 = Math.max(d.t_val, Math.min(d.t - d.steps_per_day, d.max_t - 3 * d.steps_per_day)), t1 = Math.min(d.max_t, t0 + 3 * d.steps_per_day);
+  try { S.twinSeries = await api(`/cities/${S.city}/series?sensor=${encodeURIComponent(w.sensor)}&h=${w.h}&t0=${t0}&t1=${t1}`); } catch (e) { S.twinSeries = null; }
+}
+function viewTwin() {
+  if (!S.sum?.has_data) return banner() + `<div class="card"><h3>No dataset yet</h3></div>`;
+  const d = S.twinData; if (!d) return `${banner()}${errBox()}<div class="card"><h3>Train a model first</h3><p class="sub">The digital twin shows forecasts from the federated global model, so it needs a completed training run (step 3).</p></div>`;
+  const w = S.twin, sens = S.sum.sensor_table, nodes = d.nodes;
+  const val = n => w.h === 0 ? n.index_now : n.index_h[w.h - 1 < 0 ? 0 : w.h - 1];
+  const idx = n => w.h === 4 ? n.index_now : n.index_h[w.h];
+  const mode = d.mode === "live_latest" ? `<span class="badge vio">LATEST: forecast beyond the last reading</span>` : `<span class="badge warn">HISTORICAL REPLAY (${esc(d.phase)}): model sees only data before ${esc(d.time)}</span>`;
+  const map = `<svg viewBox="0 0 560 380" width="100%" style="background:#ffffff06;border-radius:12px;border:1px solid var(--line)">${nodes.map((n, i) => { const v = w.h === 4 ? n.index_now : n.index_h[w.h], sel = n.id === w.sensor;
+    return `<circle class="node" cx="${28 + sens[i].x * 504}" cy="${352 - sens[i].y * 324}" r="${sel ? 13 : 9}" fill="${congColor(n.forecast_ok || w.h === 4 ? v : null)}" stroke="${sel ? "#fff" : "#050816"}" stroke-width="${sel ? 3 : 1.5}" data-id="${esc(n.id)}" style="cursor:pointer"><title>${esc(n.id)} · ${congLabel(v)}</title></circle>`; }).join("")}</svg>`;
+  const sel = nodes.find(n => n.id === w.sensor) || nodes[0], ts = S.twinSeries;
+  let chart = `<div class="sub">Select a sensor.</div>`;
+  if (ts) { const step = S.sum.interval_min, n = ts.t.length;
+    const mark = Math.min(n - 1, Math.max(0, d.t - ts.t[0]));
+    chart = lineChart([{ y: ts.observed, color: "#e2e8f0", w: 2 }, { y: ts.predicted, color: "#38bdf8", w: 2, dash: true }], { w: 620, h: 230, xt: [0, 1, 2, 3].map(i => [Math.round(i * (n - 1) / 3), `+${(Math.round(i * (n - 1) / 3) * step / 60).toFixed(0)} h`]), xl: "time from window start" });
+  }
+  const tmin = d.min_t, span = d.max_t;
+  const cur = nodes.map(n => n.index_now).filter(v => v != null), avg = cur.reduce((a, b) => a + b, 0) / Math.max(cur.length, 1);
+  const hz = d.horizons;
+  return `${banner()}${errBox()}<div class="card"><div class="row" style="justify-content:space-between"><div><h3>Smart traffic digital twin</h3><p class="sub" style="margin:0">Junction-level density and predicted congestion from the federated model. ${mode}</p></div><div class="row"><button class="btn" id="tw_play">${w.playing ? "❚❚ Pause" : "▶ Replay"}</button><button class="btn" id="tw_live">Jump to latest</button></div></div>
+  <div style="margin:14px 0"><label>Time cursor: <b style="color:var(--hi)">${esc(d.time)}</b> <span class="badge">${esc(d.phase)}</span></label><input id="tw_t" type="range" min="${tmin}" max="${span}" value="${d.t}"></div>
+  <div class="row" style="margin-bottom:10px">${["Now", ...hz].map((l, i) => `<button class="btn ${w.h === i - 1 || (i === 0 && w.h === 4) ? "p" : ""}" data-h="${i === 0 ? 4 : i - 1}">${l === "Now" ? "Observed now" : "Predicted " + l}</button>`).join("")}</div>
+  <div class="grid g2"><div>${map}<div class="legend" style="margin-top:8px">${["Free flow", "Moderate", "Busy", "Heavy", "Severe"].map((l, i) => `<span><i style="background:${["#34d399", "#a3e635", "#fbbf24", "#fb923c", "#f87171"][i]};height:10px;width:10px;border-radius:50%"></i>${l}</span>`).join("")}</div><p class="sub" style="margin-top:6px">${esc(d.legend.index)}.</p></div>
+  <div><div class="grid g4" style="margin-bottom:10px">${stat("Network index now", fmt(avg, 2), congLabel(avg))}${stat(esc(sel.id), sel.observed == null ? "–" : sel.observed, "observed now")}${hz.map((h, i) => stat(h, sel.forecast[i], `${congLabel(sel.index_h[i])}${sel.truth[i] != null ? ` · actual ${sel.truth[i]}` : ""}`)).join("")}</div>
+  <h3 style="font-size:13px">${esc(sel.id)}: observed vs predicted ${esc(S.twinSeries?.horizon || "")} (held-out period)</h3>${chart}<div class="legend"><span><i style="background:#e2e8f0"></i>Observed (dataset)</span><span><i style="background:#38bdf8"></i>Model prediction, made ${esc(S.twinSeries?.horizon || "")} earlier</span></div>
+  <div class="row" style="margin-top:8px"><label style="margin:0">Horizon for chart</label>${hz.map((l, i) => `<button class="btn ${w.h === i ? "p" : ""}" data-hc="${i}" style="padding:4px 10px">${l}</button>`).join("")}</div></div></div></div>`;
+}
+
+// ---------- SIGNALS TAB
+async function sigLoad() {
+  if (!S.sum?.trained?.length) { S.sig = null; return; }
+  const q = S.sigq || (S.sigq = { h: 1, lanes: 1, t: null });
+  try { S.sig = await api(`/cities/${S.city}/signals?h=${q.h}&lanes=${q.lanes}${q.t != null ? "&t=" + q.t : ""}`); } catch (e) { S.err = e.message; }
+}
+function viewSignals() {
+  if (!S.sum?.has_data) return banner() + `<div class="card"><h3>No dataset yet</h3></div>`;
+  const g = S.sig; if (!g) return `${banner()}${errBox()}<div class="card"><h3>Train a model first</h3><p class="sub">Signal recommendations use the federated forecast of each junction.</p></div>`;
+  const q = S.sigq, jn = g.junctions;
+  return `${banner()}${errBox()}<div class="msg w"><b class="tag-sim">SIMULATED.</b> ${esc(g.label)} Two-phase signal, Webster split, HCM delay.</div>
+  <div class="card"><div class="row" style="justify-content:space-between"><div><h3>Smart signal recommendation engine</h3><p class="sub" style="margin:0">Plan for ${esc(g.horizon)} ahead at ${esc(g.time)}. Compared with a fixed ${g.assumptions.fixed_cycle_s}-second plan.</p></div>
+  <div class="row"><label style="margin:0">Lanes / approach</label><input id="sg_lanes" type="number" min="1" max="4" step="1" value="${q.lanes}" style="width:70px"><label style="margin:0">Horizon</label><select id="sg_h" style="width:auto">${S.twinData.horizons.map((h, i) => `<option value="${i}" ${i === q.h ? "selected" : ""}>${h}</option>`).join("")}</select></div></div>
+  <div class="grid g4" style="margin-top:12px">${stat("Junctions", jn.length)}${stat("Mean delay change", (g.mean_delay_change_pct > 0 ? "+" : "") + g.mean_delay_change_pct + "%", "adaptive vs fixed plan")}${stat("Delay model", "HCM 2000", "uniform + incremental")}${stat("Scored on", jn[0]?.scored_on?.split(" ")[0] || "–", "demand")}</div></div>
+  <div class="grid g3">${jn.slice(0, 24).map(r => { const ph = r.phase, tot = r.adaptive.green_s[0] + r.adaptive.green_s[1], good = r.delay_change_pct <= 0;
+    return `<div class="card fade"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(r.junction)}</h3><span class="badge ${good ? "ok" : "bad"}">${r.delay_change_pct > 0 ? "+" : ""}${r.delay_change_pct}% delay</span></div><p class="sub">${esc(r.zone)}${r.assumed_four_way ? " · one detector, assumed four-way" : ""}</p>
+    <table><tr><th>Approach</th><th class="num">Now</th><th class="num">Predicted</th></tr>${r.approaches.map((a, i) => `<tr><td>${esc(a || "A" + (i + 1))}</td><td class="num">${r.current_vph[i]} /h</td><td class="num">${r.predicted_vph[i]} /h</td></tr>`).join("")}</table>
+    <div style="margin:10px 0 4px;font-size:12px;color:var(--mut)">Recommended cycle <b style="color:var(--hi)">${r.adaptive.cycle_s} s</b> · fixed ${r.fixed.cycle_s} s</div>
+    <div style="display:flex;height:22px;border-radius:7px;overflow:hidden;border:1px solid var(--line)"><div style="width:${100 * r.adaptive.green_s[0] / r.adaptive.cycle_s}%;background:#34d399;color:#04201a;font-size:11px;text-align:center;line-height:22px">N/S ${r.adaptive.green_s[0]}s</div><div style="width:${100 * r.adaptive.green_s[1] / r.adaptive.cycle_s}%;background:#38bdf8;color:#04182a;font-size:11px;text-align:center;line-height:22px">E/W ${r.adaptive.green_s[1]}s</div><div style="flex:1;background:#475569"></div></div>
+    <div style="display:flex;height:22px;border-radius:7px;overflow:hidden;border:1px solid var(--line);margin-top:4px;opacity:.7"><div style="width:${100 * r.fixed.green_s[0] / r.fixed.cycle_s}%;background:#34d399aa;font-size:11px;text-align:center;line-height:22px;color:#04201a">fixed ${r.fixed.green_s[0]}s</div><div style="width:${100 * r.fixed.green_s[1] / r.fixed.cycle_s}%;background:#38bdf8aa;font-size:11px;text-align:center;line-height:22px;color:#04182a">${r.fixed.green_s[1]}s</div><div style="flex:1;background:#475569"></div></div>
+    <p class="sub" style="margin:8px 0 0">Average delay: <b style="color:var(--hi)">${r.adaptive.delay_s} s</b> adaptive vs <b>${r.fixed.delay_s} s</b> fixed (${esc(r.scored_on)}).</p></div>`; }).join("")}</div>
+  <p class="sub">${esc(JSON.stringify(g.assumptions.single_detector_rule))}</p>`;
+}
+
+// ---------- REPORTS TAB
+function viewReports() {
+  const s = S.sum, ok = !!S.results;
+  const link = (what, label, need, desc) => `<div class="card"><h3>${label}</h3><p class="sub">${desc}</p>${need && !ok ? `<button class="btn" disabled>Needs a completed training run</button>` : `<a class="btn p" style="display:inline-block;text-decoration:none" href="/api/cities/${S.city}/report/${what}" download>Download</a>`}</div>`;
+  return `${banner()}<div class="grid g3">${link("report.md", "Run report (Markdown)", true, "Method comparison, settings and honest limitations in one readable file.")}${link("comparison.csv", "Method comparison (CSV)", true, "MAE, RMSE, MAPE, rounds and bytes for every method and baseline.")}${link("results.json", "Full results (JSON)", true, "Everything: per-zone, per-sensor metrics and training history.")}${link("forecasts.csv", "Test-period forecasts (CSV)", true, "Every forecast the model made on the held-out period beside the observed value.")}${s?.kind === "pilot" && s?.has_data ? link("processed.csv", "Processed dataset (CSV)", false, "The cleaned, gridded data with zone and train/val/test labels.") : ""}</div>`;
+}
+
+// ---------- RENDER + EVENTS
+let lastTab = null;
+async function render() {
+  nav();
+  document.body.classList.toggle("no-anim", lastTab === S.tab); lastTab = S.tab;
+  const v = { data: viewData, zones: viewZones, train: viewTrain, compare: viewCompare, twin: viewTwin, signals: viewSignals, reports: viewReports }[S.tab];
+  $("#main").innerHTML = v ? v() : "";
+  bind();
+}
+function readCfg() { $$("[data-k]").forEach(el => { const k = el.dataset.k; let v = el.value; if (el.dataset.bool) v = v === "1"; else if (el.type === "number") v = Number(v); S.cfg[k] = v; }); }
+function bind() {
+  const on = (id, fn) => { const e = document.getElementById(id); if (e) e.onclick = fn; };
+  const guard = fn => async (...a) => { try { await fn(...a); } catch (e) { S.err = e.message; S.busy = ""; await render(); } };
+  const f = $("#file"); if (f) f.onchange = guard(async () => {
+    const file = f.files[0]; if (!file) return; S.busy = `Reading ${file.name}…`; S.err = null; render();
+    const fd = new FormData(); fd.append("file", file); S.upload = await api(`/cities/${S.city}/upload`, { method: "POST", body: fd });
+    S.cfg = S.upload.suggested; S.validation = null; S.busy = ""; render(); });
+  on("demo", guard(async () => { S.busy = "Generating synthetic demonstration data…"; S.err = null; render(); S.sum = await api(`/cities/${S.city}/demo`, { method: "POST" }); S.upload = null; S.validation = null; S.results = null; S.busy = ""; render(); }));
+  on("clear", guard(async () => { S.sum = await api(`/cities/${S.city}/data`, { method: "DELETE" }); S.upload = S.validation = S.results = null; render(); }));
+  on("validate", guard(async () => { readCfg(); S.err = null; S.validation = await api(`/cities/${S.city}/validate`, { json: { config: S.cfg } }); render(); }));
+  on("build", guard(async () => { readCfg(); S.err = null; S.busy = "Preprocessing and building clients…"; render(); S.sum = await api(`/cities/${S.city}/build`, { json: { config: S.cfg } }); S.results = null; S.busy = ""; S.upload = null; S.validation = null; render(); }));
+  $$("[data-k]").forEach(el => el.onchange = () => { readCfg(); S.validation = null; const b = $("#build"); if (b) b.disabled = true; });
+  on("autozones", guard(async () => { S.sum = await api(`/cities/${S.city}/zones`, { method: "PUT", json: { k: Number($("#zk").value) } }); S.results = null; render(); }));
+  on("addzone", guard(async () => { const names = S.sum.zones.map(z => z.name); names.push("New zone " + (names.length + 1)); S.sum.zones.push({ name: names[names.length - 1], n_sensors: 0, train_windows: 0, raw_kb_per_day: 0, sensors: [] }); render(); }));
+  on("applyzones", guard(async () => {
+    const names = $$(".zname").map(e => e.value.trim() || "Zone"), map = {}; names.forEach(n => map[n] = []);
+    $$(".zsel").forEach(e => map[names[Number(e.value)]].push(S.sum.sensor_table[Number(e.dataset.i)].id));
+    S.err = null; S.sum = await api(`/cities/${S.city}/zones`, { method: "PUT", json: { zone_map: map } }); S.results = null; render(); }));
+  if ($("#t_rounds")) { [["t_rounds", "v_rounds", x => x], ["t_steps", "v_steps", x => x], ["t_drop", "v_drop", x => x + "%"], ["t_clip", "v_clip", x => +x || "off"], ["t_noise", "v_noise", x => +x || "off"], ["t_mu", "v_mu", x => x]].forEach(([i, o, fm]) => { const e = $("#" + i); e.oninput = () => $("#" + o).textContent = fm(e.value); }); if (S.tcfg) restoreForm(); }
+  on("start", guard(startTraining)); on("cancel", guard(async () => { if (S.job) await api(`/jobs/${S.job}`, { method: "DELETE" }); }));
+  // twin
+  const tr = $("#tw_t"); if (tr) { tr.oninput = () => { S.twin.t = Number(tr.value); S.twin.playing = false; debounceTwin(); }; }
+  $$("[data-h]").forEach(b => b.onclick = guard(async () => { S.twin.h = Number(b.dataset.h); if (S.twin.h === 4) { render(); return; } await twinSeries(); render(); }));
+  $$("[data-hc]").forEach(b => b.onclick = guard(async () => { S.twin.h = Number(b.dataset.hc); await twinSeries(); render(); }));
+  $$("circle[data-id]").forEach(c => c.onclick = guard(async () => { S.twin.sensor = c.dataset.id; await twinSeries(); render(); }));
+  on("tw_live", guard(async () => { S.twin.t = null; S.twin.playing = false; await twinLoad(); render(); }));
+  on("tw_play", guard(async () => { S.twin.playing = !S.twin.playing; render(); if (S.twin.playing) playTwin(); }));
+  const sh = $("#sg_h"), sl = $("#sg_lanes"); if (sh) sh.onchange = sl.onchange = guard(async () => { S.sigq.h = Number(sh.value); S.sigq.lanes = Number(sl.value) || 1; await sigLoad(); render(); });
+}
+let twTimer; function debounceTwin() { clearTimeout(twTimer); twTimer = setTimeout(async () => { try { await twinLoad(); } catch (e) { S.err = e.message } render(); }, 120); }
+async function playTwin() {
+  const w = S.twin, d = S.twinData; if (!d) return; if (w.t == null || w.t >= d.max_t - 1 || w.t < d.t_val) w.t = d.t_val + 50;
+  while (w.playing && S.tab === "twin") { w.t = Math.min(w.t + 3, S.twinData.max_t); await twinLoad(); if (S.tab !== "twin") break; render(); if (w.t >= S.twinData.max_t) { w.playing = false; render(); } await new Promise(r => setTimeout(r, 350)); }
+}
+function restoreForm() { const t = S.tcfg; for (const [k, v] of Object.entries(t)) { const e = document.getElementById(k); if (e) { e.value = v; e.dispatchEvent(new Event("input")); } } }
+async function startTraining() {
+  const g = id => document.getElementById(id).value;
+  S.tcfg = {}; ["t_model", "t_rounds", "t_steps", "t_drop", "t_clip", "t_noise", "t_sa", "t_mu"].forEach(id => S.tcfg[id] = g(id));
+  const body = { model: g("t_model"), rounds: +g("t_rounds"), local_steps: +g("t_steps"), dropout: +g("t_drop") / 100, clip: +g("t_clip"), noise: +g("t_noise"), secure_agg: g("t_sa") === "1", mu: +g("t_mu") };
+  S.err = null; S.results = null; S.twinData = null; S.sig = null;
+  const r = await api(`/cities/${S.city}/train`, { json: body }); S.job = r.job; S.jobState = { status: "queued", events: [], config: body, elapsed_s: 0 }; await render(); pollJob();
+}
+// Update only the live-training panel in place (no full-page re-render, no fade animation): no flicker.
+function updateLive() {
+  const el = document.getElementById("live");
+  if (!el) { render(); return; }
+  const tmp = document.createElement("div"); tmp.innerHTML = live();
+  const next = tmp.firstElementChild; if (next) el.replaceWith(next);
+  const st = document.getElementById("start"), cn = document.getElementById("cancel"), running = S.jobState && ["running", "queued"].includes(S.jobState.status);
+  if (st) st.disabled = !!running; if (cn) cn.disabled = !running;
+}
+async function pollJob() {
+  let since = 0;
+  while (S.job) {
+    let j; try { j = await api(`/jobs/${S.job}?since=${since}`); } catch (e) { S.err = e.message; break; }
+    since = j.next; S.jobState = { ...S.jobState, ...j, events: S.jobState.events.concat(j.events) };
+    if (S.tab === "train") updateLive();
+    if (["done", "failed", "cancelled"].includes(j.status)) { if (j.status === "done") { S.results = j.result; await loadSummary(); S.twin = { t: null, h: 1, sensor: null, playing: false }; } if (S.tab === "train") await render(); break; }
+    await new Promise(r => setTimeout(r, 400));
+  }
+}
+async function switchCity(c) {
+  S.city = c; S.upload = S.validation = S.results = S.job = S.jobState = S.twinData = S.sig = null; S.err = null; S.twin = { t: null, h: 1, sensor: null, playing: false };
+  await loadSummary();
+  if (S.sum.trained?.length) { try { S.results = await api(`/cities/${c}/results`); } catch (e) { } }
+  await render();
+}
+const origRender = render;
+render = async function () { // lazy data for tabs
+  try { if (S.tab === "twin" && !S.twinData && S.sum?.trained?.length && !S._tl) { S._tl = true; await twinLoad(); S._tl = false; }
+    if (S.tab === "signals" && !S.sig && S.sum?.trained?.length && !S._sl) { S._sl = true; if (!S.twinData) await twinLoad(); await sigLoad(); S._sl = false; } } catch (e) { S.err = e.message; S._tl = S._sl = false; }
+  await origRender();
+};
+(async function init() {
+  $("#main").innerHTML = `<div class="card"><div class="skel" style="width:40%"></div><br><div class="skel"></div></div>`;
+  try {
+    const cs = await api("/cities"); $("#city").innerHTML = cs.map(c => `<option value="${c.id}" ${c.id === S.city ? "selected" : ""}>${esc(c.label)}</option>`).join("");
+    $("#city").onchange = e => switchCity(e.target.value);
+    const h = location.hash.slice(1); if (TABS.some(t => t[0] === h)) S.tab = h;
+    await switchCity(S.city);
+  } catch (e) { $("#main").innerHTML = `<div class="msg e">${esc(e.message)}</div>`; }
+})();
+window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (TABS.some(t => t[0] === h)) { S.tab = h; render(); } });
+</script>
+</body>
+</html>

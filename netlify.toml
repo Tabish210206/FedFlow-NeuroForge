@@ -1,0 +1,14 @@
+# Netlify: static dashboard (PeMS08 replay, digital twin, what-if, explainability, signal control run in the browser).
+# The India Pilot tab needs the Python API (ml/api.py) running somewhere you control; set its address in Settings.
+[build]
+  base = "web"
+  command = "npm run build:netlify"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[[headers]]
+  for = "/data/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
